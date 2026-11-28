@@ -450,22 +450,6 @@
       "details": []
     },
     {
-      "id": "小金不臭不臭",
-      "title": "小金不臭不臭",
-      "category": "趣味单合集",
-      "tag": "趣味玩法",
-      "price": 0,
-      "priceLabel": "788起",
-      "cover": "green",
-      "emoji": "🐷",
-      "featured": false,
-      "active": true,
-      "summary": "累计带出20个相同金，只计算撤离成功的对局~",
-      "image": "assets/uploads/a828d4512c9549ccf224230b24ae55378b0afdb3abb52d92af786c68b92704c9.jpg",
-      "coverImage": "assets/uploads/4132c782a43dd1c1ef78435e997e19592ff801f41d4640e14793981a8d45584d.jpg",
-      "details": []
-    },
-    {
       "id": "三角洲消消乐",
       "title": "三角洲消消乐",
       "category": "趣味单合集",
