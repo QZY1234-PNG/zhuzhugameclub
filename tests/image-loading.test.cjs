@@ -1,0 +1,6 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');
+const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
+const code=html.slice(html.indexOf('    const detailPreloads='),html.indexOf('    function bindDetailButtons'));
+function setup(connection){const images=[];const context={navigator:{connection},orders:[{id:'a',image:'a.webp'},{id:'b',image:'b.webp'},{id:'c',image:'c.webp'}],detailImages:{},Image:class{constructor(){images.push(this)}}};vm.createContext(context);vm.runInContext(code+';this.preload=preloadDetail',context);return {images,preload:context.preload}}
+test('意图预加载去重且最多同时请求两张图片',()=>{const {images,preload}=setup();preload('a');preload('a');preload('b');preload('c');assert.equal(images.length,2);assert.equal(images[0].fetchPriority,'low');images[0].onload();preload('c');assert.equal(images.length,3)});
+test('省流量与2G连接不预加载；加载失败可重试',()=>{for(const connection of [{saveData:true},{effectiveType:'2g'},{effectiveType:'slow-2g'}]){const s=setup(connection);s.preload('a');assert.equal(s.images.length,0)}const s=setup();s.preload('a');s.images[0].onerror();s.preload('a');assert.equal(s.images.length,2)});
