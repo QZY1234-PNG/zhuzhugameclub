@@ -1,0 +1,29 @@
+国内主机图片自动上传接口（首次安装）
+
+1. 将 club-upload 文件夹整个上传到 /wwwroot/，或把本 ZIP 上传到 /wwwroot/ 后在当前目录解压。
+   正确位置：/wwwroot/club-upload/upload.php
+   图片会自动存入：/wwwroot/club-images/
+   不要放进 club-images，不要修改原网站首页。
+
+2. 打开 https://zhuzhuclub.com/club-upload/configure.html
+   点击“生成上传口令与配置文件”，保存页面显示的专用口令，再下载 config.php。
+   将下载的 config.php 上传到 /wwwroot/club-upload/，覆盖同名文件。
+   专用口令仅保存在你自己的记录里，不要发到聊天或公开仓库。
+
+3. 打开 GitHub 网站后台：
+   https://qzy1234-png.github.io/zhuzhugameclub/admin.html
+   勾选“新图片自动上传到国内主机”，填专用口令，点击“检测连接”。
+   显示连接成功后，新增单子、选择图片、保存草稿，再填写 GitHub Token 并发布。
+   专用口令每次发布后清空；下次发布重新填写。
+   国内上传口令和 GitHub Token 是两个不同的凭据。
+
+4. 发布时新上传的图片自动进入 club-images，GitHub 只保存内容与国内图片地址。
+   旧单子现有图片地址保持不变，待旧图片包上传确认后再统一切换。
+   若取消国内上传选项，则继续原来的 GitHub 图片发布方式。
+
+主机要求：PHP 7.4 或更高，允许文件上传，club-images 可写。
+建议 upload_max_filesize 至少 6M、post_max_size 至少 8M。
+接口只接收不超过 5MB 的 JPG、PNG、WebP、GIF，不接收 SVG。
+首次安装默认未启用；必须先用自己生成的配置文件替换 config.php。
+若重新生成口令并替换配置，旧口令立即失效。
+主机安装与真实上传尚需你完成第1、2步后验证。

@@ -114,3 +114,14 @@ test('两边确实换成不同首页图片时仍阻止发布且零写入',async(
  assert.equal(writes.length,0);
 });
 
+test('国内上传：图片去重并保存国内URL，不写入GitHub图片Blob',async()=>{
+ const base=content([order('已有单')]);const {c,writes}=apiHarness(base);const image=inlineImage('domestic image');const uploads=[];
+ const url='https://zhuzhuclub.com/club-images/'+createHash('sha256').update('domestic image').digest('hex')+'.png';
+ const result=await c.publishContent({token:'fixture',orders:[order('新单',{image,coverImage:image}),...base.orders],settings:{},baseline:base,status:()=>{},uploadImage:async value=>{uploads.push(value);return url}});
+ assert.equal(uploads.length,1);assert.equal(result.orders[0].image,url);assert.equal(result.orders[0].coverImage,url);assert.equal(writes.filter(w=>w.path==='git/blobs').length,0);
+});
+test('国内上传失败不发布GitHub数据，不修改传入草稿',async()=>{
+ const base=content([order('已有单')]);const {c,writes}=apiHarness(base);const orders=[order('新单',{image:inlineImage('new')})];const before=JSON.stringify(orders);
+ await assert.rejects(c.publishContent({token:'fixture',orders,settings:{},baseline:base,status:()=>{},uploadImage:async()=>{throw Error('上传失败')}}),/上传失败/);
+ assert.equal(writes.length,0);assert.equal(JSON.stringify(orders),before);
+});

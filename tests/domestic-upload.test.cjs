@@ -1,0 +1,7 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');
+const src=fs.readFileSync(__dirname+'/../domestic-upload.js','utf8');
+function setup(fetch){const ctx=vm.createContext({FormData,Blob,Uint8Array,atob,AbortSignal,fetch});vm.runInContext(src,ctx);return ctx.domesticImageRequest}
+const key='a'.repeat(64);
+test('口令仅发送到固定国内接口且不发送浏览器凭据',async()=>{let called=false;const request=setup(async(url,options)=>{called=true;assert.equal(url,'https://zhuzhuclub.com/club-upload/upload.php');assert.equal(options.headers['X-Upload-Key'],key);assert.equal(options.credentials,'omit');assert.equal(options.redirect,'error');assert.equal(options.body.get('action'),'check');return {ok:true,json:async()=>({ok:true})}});assert.equal(await request({key,check:true}),true);assert(called)});
+test('SVG和错误口令在发送请求前拒绝',async()=>{const request=setup(()=>{throw Error('不应发请求')});await assert.rejects(request({key,image:'data:image/svg+xml;base64,YQ=='}),/不支持 SVG/);await assert.rejects(request({key:'',check:true}),/口令/)});
+test('拒绝接口返回的其他域名，并保留服务端权限错误',async()=>{let request=setup(async()=>({ok:true,json:async()=>({url:'https://example.com/image.png'})}));await assert.rejects(request({key,image:'data:image/png;base64,YQ=='}),/地址不正确/);request=setup(async()=>({ok:false,json:async()=>({error:'口令不正确'})}));await assert.rejects(request({key,check:true}),/口令不正确/)});

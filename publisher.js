@@ -55,7 +55,7 @@ function mergePublishedContent(base,local,remote) {
   return {schemaVersion:1,orders,settings};
 }
 /* Publish the merged content and images together in one Git commit. */
-async function publishContent({token, orders, settings, baseline, status}) {
+async function publishContent({token, orders, settings, baseline, status, uploadImage}) {
   if (!token.trim()) throw Error('请填写仅授权此仓库的 GitHub Token');
   const repo = 'QZY1234-PNG/zhuzhugameclub';
   async function api(path, method = 'GET', body) {
@@ -107,10 +107,15 @@ async function publishContent({token, orders, settings, baseline, status}) {
   async function imageFile(path) {
     if (pendingImages.has(path) && !existingImages.has(path) && !seen.has(path)) {
       status(`正在上传图片 ${seen.size+1}…`);
+      if(uploadImage){
+        const mime={jpg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',svg:'image/svg+xml'}[path.split('.').pop()];
+        const url=await uploadImage('data:'+mime+';base64,'+pendingImages.get(path));
+        seen.set(path,url);return url;
+      }
       const blob = await api('git/blobs','POST',{content:pendingImages.get(path),encoding:'base64'});
       entries.push({path, mode:'100644', type:'blob', sha:blob.sha});seen.set(path,true);
     }
-    return path;
+    return typeof seen.get(path)==='string'?seen.get(path):path;
   }
   for (const order of snapshot.orders) for (const key of ['image','coverImage']) order[key]=await imageFile(order[key]||'');
   for (const key of ['heroImageOne','heroImageTwo','contactImage']) snapshot.settings[key]=await imageFile(snapshot.settings[key]||'');
