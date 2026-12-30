@@ -1,8 +1,14 @@
 /* Content comparison and three-way merge. No credentials are persisted. */
-const CONTENT_CATEGORIES = ['老板权益及须知','VIP预存','体验保底单','3×3赛季任务','陪玩单','趣味单合集','航天趣味单','巴克趣味单','监狱趣味单','礼物单'];
+const CONTENT_CATEGORIES = ['老板权益及须知','VIP预存','体验保底单','3×3赛季任务','陪玩单','机密趣味单','绝密趣味单','航天趣味单','巴克趣味单','监狱趣味单','礼物单'];
+// Infer the difficulty only for legacy categories, preserving manual edits.
+function publishedCategory({category,title}) {
+  if (CONTENT_CATEGORIES.includes(category)) return category;
+  if (category==='趣味单合集'||category==='趣味单') return String(title).includes('机密')?'机密趣味单':'绝密趣味单';
+  return '绝密趣味单';
+}
 function normalizePublishedOrder(order) {
   return {...order, id:order.id || order.title,
-    category: CONTENT_CATEGORIES.includes(order.category) ? order.category : '趣味单合集',
+    category: publishedCategory(order),
     active:order.active !== false, details:Array.isArray(order.details) ? order.details : [],
     image:order.image || '', coverImage:order.coverImage || ''};
 }

@@ -125,3 +125,22 @@ test('国内上传失败不发布GitHub数据，不修改传入草稿',async()=>
  await assert.rejects(c.publishContent({token:'fixture',orders,settings:{},baseline:base,status:()=>{},uploadImage:async()=>{throw Error('上传失败')}}),/上传失败/);
  assert.equal(writes.length,0);assert.equal(JSON.stringify(orders),before);
 });
+test('旧趣味单按标题迁移，保留明确选择的分类与其他分类',()=>{
+  const input=content([
+    order('小小巨人 机密'),order('聋子与哑巴（机密）'),order('普通标题',{summary:'机密'}),
+    order('机密版',{category:'绝密趣味单'}),order('未标明难度',{category:'机密趣味单'}),
+    order('机密挑战',{category:'航天趣味单'})
+  ]);
+  const result=ctx.normalizePublishedContent(input);
+  assert.deepEqual(plain(result.orders.map(o=>o.category)),['机密趣味单','机密趣味单','绝密趣味单','绝密趣味单','机密趣味单','航天趣味单']);
+});
+test('旧草稿与拆分类别后的官网合并时不回退分类',()=>{
+  const base=content([order('机密海贼王'),order('猜数字')]);
+  const draft=structuredClone(base);
+  draft.orders[1].summary='新简介';
+  const latest=ctx.normalizePublishedContent(base);
+  latest.orders[1].category='机密趣味单';
+  const result=merge(base,draft,latest);
+  assert.deepEqual(plain(result.orders.map(o=>o.category)),['机密趣味单','机密趣味单']);
+  assert.equal(result.orders[1].summary,'新简介');
+});

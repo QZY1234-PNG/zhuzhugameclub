@@ -295,7 +295,7 @@
       <div class="nav-links" id="navLinks">
         <a class="active" href="#top">首页</a>
         <a href="#orders" data-filter="全部单子">全部单子</a>
-        <a href="#orders" data-filter="趣味单合集">趣味玩法</a>
+        <a href="#orders" data-filter="趣味玩法">趣味玩法</a>
         <a href="#services">陪玩服务</a>
         <a href="#services">服务说明</a>
       </div>
@@ -423,9 +423,16 @@ function loadClubDetailImage({img,viewer,status,image,preview='',backup=''}) {
     const latestContent=fetchPublicContent();
     if(cached)contentNotice('正在获取最新单子，先展示上次加载的内容。');
     const detailImages={'白菜收藏家':'assets/uploads/e61f334466be317e1351dae964cb14170facbba6895045b8085743a22bfac194.png'};
-    const categories=["全部单子","老板权益及须知","VIP预存","体验保底单","3×3赛季任务","陪玩单","趣味单合集","航天趣味单","巴克趣味单","监狱趣味单","礼物单"];
-    const categoryMap={"老板权益":"老板权益及须知","体验/保底单":"体验保底单","挑战单":"体验保底单","趣味单":"趣味单合集","陪玩价目":"陪玩单","3x3任务代做/陪做":"3×3赛季任务","3x3赛季任务":"3×3赛季任务","监狱单":"监狱趣味单"};
-    const normalizeCategory=c=>categories.includes(c)?c:(categoryMap[c]||'趣味单合集');
+    const funCategories=['机密趣味单','绝密趣味单'];
+    const categories=["全部单子","老板权益及须知","VIP预存","体验保底单","3×3赛季任务","陪玩单",...funCategories,"航天趣味单","巴克趣味单","监狱趣味单","礼物单"];
+    const categoryMap={"老板权益":"老板权益及须知","体验/保底单":"体验保底单","挑战单":"体验保底单","陪玩价目":"陪玩单","3x3任务代做/陪做":"3×3赛季任务","3x3赛季任务":"3×3赛季任务","监狱单":"监狱趣味单"};
+    function normalizeCategory({category,title}){
+      if(category==='趣味单合集'||category==='趣味单')return title.includes('机密')?'机密趣味单':'绝密趣味单';
+      return categories.includes(category)?category:(categoryMap[category]||'绝密趣味单');
+    }
+    function isSelected(category){
+      return activeCategory==='趣味玩法'?funCategories.includes(category):category===activeCategory;
+    }
     let orders=[],activeCategory='全部单子',sort='featured',query='',ready=false;
     const escapeHTML=s=>String(s??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
     const filterToggle=$('.filter-toggle');
@@ -452,7 +459,7 @@ function loadClubDetailImage({img,viewer,status,image,preview='',backup=''}) {
     function selectCategory(category){
       activeCategory=category;
       document.querySelectorAll('[data-category]').forEach(btn=>{
-        const selected=btn.dataset.category===category;
+        const selected=isSelected(btn.dataset.category);
         btn.classList.toggle('active',selected);
         btn.setAttribute('aria-pressed',String(selected));
       });
@@ -462,11 +469,11 @@ function loadClubDetailImage({img,viewer,status,image,preview='',backup=''}) {
     function renderFilters(){
       const visible=orders.filter(o=>o.active!==false);
       const counts=categories.map(c=>c==='全部单子'?visible.length:visible.filter(o=>o.category===c).length);
-      $('#categoryFilters').innerHTML=categories.map((c,i)=>`<button class="filter-item ${activeCategory===c?'active':''}" aria-pressed="${activeCategory===c}" data-category="${escapeHTML(c)}"><span>${c}</span><span class="filter-count">${String(counts[i]).padStart(2,'0')}</span></button>`).join('');
+      $('#categoryFilters').innerHTML=categories.map((c,i)=>`<button class="filter-item ${isSelected(c)?'active':''}" aria-pressed="${isSelected(c)}" data-category="${escapeHTML(c)}"><span>${c}</span><span class="filter-count">${String(counts[i]).padStart(2,'0')}</span></button>`).join('');
       document.querySelectorAll('[data-category]').forEach(btn=>btn.onclick=()=>selectCategory(btn.dataset.category));
       revealCategory();
     }
-    function getVisible(){let list=orders.filter(o=>o.active!==false&&(activeCategory==='全部单子'||o.category===activeCategory)&&(!query||`${o.title}${o.summary}${o.category}`.toLowerCase().includes(query.toLowerCase()))); if(sort==='price')list.sort((a,b)=>(a.price||999999)-(b.price||999999)); if(sort==='name')list.sort((a,b)=>a.title.localeCompare(b.title,'zh')); if(sort==='featured')list.sort((a,b)=>Number(b.featured)-Number(a.featured)); return list}
+    function getVisible(){let list=orders.filter(o=>o.active!==false&&(activeCategory==='全部单子'||isSelected(o.category))&&(!query||`${o.title}${o.summary}${o.category}`.toLowerCase().includes(query.toLowerCase()))); if(sort==='price')list.sort((a,b)=>(a.price||999999)-(b.price||999999)); if(sort==='name')list.sort((a,b)=>a.title.localeCompare(b.title,'zh')); if(sort==='featured')list.sort((a,b)=>Number(b.featured)-Number(a.featured)); return list}
     $('#ordersGrid').addEventListener('error',event=>{
       const img=event.target;
       if(!img.matches('.order-cover-image'))return;
@@ -545,7 +552,7 @@ function loadClubDetailImage({img,viewer,status,image,preview='',backup=''}) {
     });
     let contactImage='';
     function displayCatalog(value){
-      orders=value.orders.map(o=>({...o,category:normalizeCategory(o.category)}));
+      orders=value.orders.map(o=>({...o,category:normalizeCategory(o)}));
       ready=true;
       query=$('#searchInput').value;
       renderFilters();
